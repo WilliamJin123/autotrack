@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Heart, type Heartbeat } from "./heartbeat.ts";
+import { bodyBytes } from "./ship.ts";
 import {
   apply,
   assetFor,
@@ -354,7 +355,7 @@ describe("Heart", () => {
     const ok = new Heart({
       store: {
         put: async (key, b) => {
-          puts.push({ key, body: Buffer.from(b).toString() });
+          puts.push({ key, body: Buffer.from(bodyBytes(b)).toString() });
         },
       },
       device: "laptop",

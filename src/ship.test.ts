@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -6,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startStub } from "../test/e2e/s3-stub.mjs";
 import { parseConfig, type TrackCode } from "./config.ts";
 import {
+  bodyBytes,
   capFrames,
   checkShip,
   countSegments,
@@ -13,6 +22,7 @@ import {
   dirBytes,
   type FilesIndex,
   finishWaiting,
+  isFileBody,
   type ObjectStore,
   PutError,
   s3Store,
@@ -50,14 +60,16 @@ function session(
 
 function memStore(failAfter = Infinity, status: number | null = null) {
   const puts: { key: string; body: Buffer; type: string }[] = [];
+  const seen: { key: string; file: boolean }[] = [];
   let calls = 0;
   const store: ObjectStore = {
     async put(key, body, type) {
       if (++calls > failAfter) throw new PutError(`PUT ${key}: down`, status);
-      puts.push({ key, body: Buffer.from(body), type });
+      puts.push({ key, body: Buffer.from(bodyBytes(body)), type });
+      seen.push({ key, file: isFileBody(body) });
     },
   };
-  return { store, puts, calls: () => calls };
+  return { store, puts, seen, calls: () => calls };
 }
 
 /** The files a segment's put `files.bin` holds, by name, read back through its `files.json`. */
@@ -82,6 +94,31 @@ const shipper = (
   });
 
 describe("DirShipper", () => {
+  it("hands files.bin to the store as a file, never as one whole buffer in memory", async () => {
+    session("20261013T100000-abcd", [
+      { events: 2, frames: [0, 1, 2, 3], done: true, frameBytes: 1_000_000 },
+    ]);
+    const sizes: number[] = [];
+    let spool = "";
+    const m = memStore();
+    const spy: ObjectStore = {
+      put: async (key, body, type) => {
+        if (!isFileBody(body)) sizes.push(body.byteLength);
+        else {
+          expect(existsSync(body.path)).toBe(true);
+          spool = body.path;
+        }
+        await m.store.put(key, body, type);
+      },
+    };
+    await shipper(spy).ship(sessions);
+    expect(m.seen.find((p) => p.key.endsWith("files.bin"))?.file).toBe(true);
+    expect(Math.max(...sizes)).toBeLessThan(100_000); // before: one 4 MB Uint8Array
+    expect(unpack(m.puts, "000").get("frames/3.jpg")?.length).toBe(1_000_000);
+    expect(spool).not.toBe("");
+    expect(existsSync(spool)).toBe(false);
+  });
+
   it("bundles frames and gzipped trees in files.bin, before events, and deletes the segment", async () => {
     const dir = session("20261013T100000-abcd", [{ events: 2, frames: [0], done: true }]);
     const trees = join(dir, "000", "trees");
@@ -380,7 +417,7 @@ describe("s3Store against the stub", () => {
     try {
       session(
         "20261013T100000-abcd",
-        [{ events: 2, frames: [0], done: true }],
+        [{ events: 2, frames: [0, 1], done: true, frameBytes: 300_000 }],
         "2026-10-13T10:01:00Z",
       );
       const cfg = parseConfig({
@@ -397,7 +434,7 @@ describe("s3Store against the stub", () => {
       expect(gunzipSync(readFileSync(join(base, "000", "events.jsonl.gz"))).toString()).toContain(
         '"move"',
       );
-      expect(existsSync(join(base, "000", "files.bin"))).toBe(true);
+      expect(statSync(join(base, "000", "files.bin")).size).toBe(600_000); // streamed whole
       expect(existsSync(join(base, "000", "files.json"))).toBe(true);
       expect(existsSync(join(sessions, "20261013T100000-abcd"))).toBe(false);
 

@@ -18,15 +18,20 @@
  */
 import { createHash } from "node:crypto";
 import {
+  closeSync,
+  createReadStream,
   existsSync,
+  openSync,
   readdirSync,
   readFileSync,
   rmSync,
   statSync,
   unlinkSync,
   writeFileSync,
+  writeSync,
 } from "node:fs";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { gzipSync } from "node:zlib";
 import type { Config, TrackCode } from "./config.ts";
 import { finishSegment, readStats } from "./journal.ts";
@@ -61,8 +66,25 @@ export const noShipper: Shipper = {
 
 /** Where objects go. `put` throws a PutError when the object did not land. */
 export interface ObjectStore {
-  put(key: string, body: Uint8Array, contentType: string): Promise<void>;
+  put(key: string, body: ObjectBody, contentType: string): Promise<void>;
 }
+
+/** A body on disk: streamed, never held whole in memory (a segment is tens of MB). */
+export interface FileBody {
+  path: string;
+  size: number;
+  sha256: string;
+}
+
+export type ObjectBody = Uint8Array | FileBody;
+
+export const isFileBody = (b: ObjectBody): b is FileBody => !(b instanceof Uint8Array);
+
+/** The bytes of a body (tests, small objects). */
+export const bodyBytes = (b: ObjectBody): Uint8Array => (isFileBody(b) ? readFileSync(b.path) : b);
+
+/** Spool file in a segment dir; not a frame, crop, tree or OCR name, so nothing else lists it. */
+const SPOOL = ".files.bin.upload";
 
 export class PutError extends Error {
   readonly status: number | null; // null: no answer (offline, timeout)
@@ -101,9 +123,10 @@ export function s3Store(o: {
           ? `https://s3.${region}.amazonaws.com/${bucket}/${encodeKey(key)}`
           : `https://${bucket}.s3.${region}.amazonaws.com/${encodeKey(key)}`,
     );
-  const once = async (key: string, body: Uint8Array, contentType: string) => {
+  const once = async (key: string, body: ObjectBody, contentType: string) => {
     const url = urlFor(key);
-    const hash = sha256Hex(body);
+    const file = isFileBody(body);
+    const hash = file ? body.sha256 : sha256Hex(body);
     const signed = sign({
       method: "PUT",
       url,
@@ -119,8 +142,12 @@ export function s3Store(o: {
     try {
       res = await f(url, {
         method: "PUT",
-        headers: signed.headers,
-        body,
+        // stream from disk; S3 refuses chunked PUTs, so the length goes explicit (unsigned)
+        headers: file ? { ...signed.headers, "content-length": String(body.size) } : signed.headers,
+        body: file
+          ? (Readable.toWeb(createReadStream(body.path)) as unknown as ReadableStream)
+          : body,
+        ...(file ? { duplex: "half" } : {}),
         signal: AbortSignal.timeout(o.timeoutMs ?? 120_000),
       });
     } catch (e) {
@@ -360,13 +387,13 @@ export class DirShipper implements Shipper {
     }
     if (!force && this.now() < this.nextTry)
       return { ...result, failed: countSegments(sessions).closed, skipped: "backoff" };
-    const put = async (key: string, body: Uint8Array, type: string) => {
+    const put = async (key: string, body: ObjectBody, type: string) => {
       const tries = this.o.tries ?? 3;
       for (let i = 1; ; i++) {
         try {
           await store.put(`${this.o.device}/${key}`, body, type);
           result.objects = (result.objects ?? 0) + 1;
-          result.bytes = (result.bytes ?? 0) + body.byteLength;
+          result.bytes = (result.bytes ?? 0) + (isFileBody(body) ? body.size : body.byteLength);
           return;
         } catch (e) {
           const retry = e instanceof PutError ? e.retry : true;
@@ -408,7 +435,7 @@ export class DirShipper implements Shipper {
   private async putMeta(
     dir: string,
     session: string,
-    put: (key: string, body: Uint8Array, type: string) => Promise<void>,
+    put: (key: string, body: ObjectBody, type: string) => Promise<void>,
   ): Promise<void> {
     const metaPath = join(dir, "session.json");
     if (!existsSync(metaPath)) return;
@@ -423,7 +450,7 @@ export class DirShipper implements Shipper {
   private async putSegment(
     segDir: string,
     prefix: string,
-    put: (key: string, body: Uint8Array, type: string) => Promise<void>,
+    put: (key: string, body: ObjectBody, type: string) => Promise<void>,
   ): Promise<void> {
     const files: { path: string; name: string; gzip: boolean }[] = [
       ...framesIn(segDir).map((f) => ({
@@ -448,18 +475,31 @@ export class DirShipper implements Shipper {
       })),
     ];
     if (files.length) {
+      // spooled to disk one file at a time: peak memory is one frame, not the whole segment
       const index: FilesIndex = { v: 1, files: [] };
-      const bodies: Buffer[] = [];
+      const spool = join(segDir, SPOOL);
+      const hash = createHash("sha256");
       let at = 0;
-      for (const f of files) {
-        const raw = readFileSync(f.path);
-        const body = f.gzip ? gzipSync(raw) : raw;
-        index.files.push({ name: f.name, at, size: body.byteLength });
-        bodies.push(body);
-        at += body.byteLength;
+      const fd = openSync(spool, "w");
+      try {
+        for (const f of files) {
+          const raw = readFileSync(f.path);
+          const body = f.gzip ? gzipSync(raw) : raw;
+          writeSync(fd, body);
+          hash.update(body);
+          index.files.push({ name: f.name, at, size: body.byteLength });
+          at += body.byteLength;
+        }
+      } finally {
+        closeSync(fd);
       }
-      await put(`${prefix}/files.bin`, Buffer.concat(bodies), "application/octet-stream");
-      await put(`${prefix}/files.json`, Buffer.from(JSON.stringify(index)), "application/json");
+      try {
+        const bin = { path: spool, size: at, sha256: hash.digest("hex") };
+        await put(`${prefix}/files.bin`, bin, "application/octet-stream");
+        await put(`${prefix}/files.json`, Buffer.from(JSON.stringify(index)), "application/json");
+      } finally {
+        rmSync(spool, { force: true });
+      }
     }
     const stats = join(segDir, "stats.json");
     if (existsSync(stats))

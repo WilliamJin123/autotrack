@@ -1012,3 +1012,10 @@ text must stay sharp). Frames were 98% of the bytes, about 390 KB each. At 1280 
 1280x831 and about 220 KB (-45%); small terminal text stays readable. 1000 px was refused: on a
 1920x1080 PC screen it makes 12 px text about 6 px. JPEG quality stays 70. Crops keep native
 pixels for fine text. Old frames stay at their size.
+
+2026-11-25: Memory fix, 0.4.8. The Mac recorder showed 636 MB (`footprint`), 245 MB of it
+MALLOC_LARGE. Node held no frames, but `putSegment` read a whole segment (25-50 MB of JPEGs) into
+Buffers, copied them again in `Buffer.concat`, and `fetch` sent that. V8 frees such external
+buffers late, so after a backlog of segments they piled up (CDP: arrayBuffers 38 MB before a GC,
+0.3 MB after). Now `files.bin` is spooled to disk one file at a time with a running SHA-256 and
+streamed with an explicit Content-Length (`FileBody`); peak is one frame.
