@@ -15,7 +15,7 @@ Per-file puts drove the S3 bill.
 
 ## Options
 
-- One object per file (was picked).
+- One object per file (was picked): ~40k S3 puts a day, most of the S3 bill.
 - tar: a library on both sides.
 - `files.bin` + `files.json` index. (picked)
 
