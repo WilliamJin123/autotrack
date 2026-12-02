@@ -1,5 +1,5 @@
 ---
-title: "Fleet health: each device puts `heartbeat.json`; the desk posts after 24 h silence"
+title: "Heartbeat object: each device puts `heartbeat.json`; alert after 24 h"
 status: current
 date: 2026-10-14
 area: Run

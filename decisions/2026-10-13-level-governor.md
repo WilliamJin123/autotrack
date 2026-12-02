@@ -1,5 +1,5 @@
 ---
-title: "Quality levels (`full`, `normal`, `lean`) picked every 2 s from power, load and own CPU"
+title: "Quality governor: picks `full`, `normal` or `lean` every 2 s"
 status: current
 date: 2026-10-13
 area: Runtime

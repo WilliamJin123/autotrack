@@ -1,5 +1,5 @@
 ---
-title: "Installers wrap the install scripts: a dmg with an app, Inno Setup, a self-extracting `.run`"
+title: "Installers wrap the scripts: dmg, Inno Setup, self-extracting `.run`"
 status: current
 date: 2026-10-13
 area: Run

@@ -1,5 +1,5 @@
 ---
-title: "Own repo; the session format on disk is the only contract with autobrowse"
+title: "Own repo: the on-disk session format is the only contract"
 status: current
 date: 2026-10-13
 area: Runtime

@@ -62,6 +62,6 @@ The mechanisms the cards name, explained step by step.
 
 ### Runtime
 
-- 2026-10-13 [A native helper per OS on one JSON-lines protocol: Swift on Mac, one C# exe on Windows, static Rust on Linux](decisions/2026-10-13-native-helper-per-os.md) (current) → 2026-10-13 [Frames captured, downscaled and encoded in Node](decisions/2026-10-13-node-captures-frames.md)
+- 2026-10-13 [Native helper per OS on one JSON-lines protocol: Swift, C#, Rust](decisions/2026-10-13-native-helper-per-os.md) (current) → 2026-10-13 [Frames captured, downscaled and encoded in Node](decisions/2026-10-13-node-captures-frames.md)
 
 <!-- /timeline -->

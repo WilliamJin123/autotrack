@@ -1,5 +1,5 @@
 ---
-title: "Privacy at capture: no keys in password fields, names never carry values, excluded apps record nothing"
+title: "Privacy at capture: no password keys, no values, excluded apps unrecorded"
 status: current
 date: 2026-10-13
 area: Data

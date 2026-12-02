@@ -1,5 +1,5 @@
 ---
-title: "A native helper per OS on one JSON-lines protocol: Swift on Mac, one C# exe on Windows, static Rust on Linux"
+title: "Native helper per OS on one JSON-lines protocol: Swift, C#, Rust"
 status: current
 date: 2026-10-13
 area: Runtime

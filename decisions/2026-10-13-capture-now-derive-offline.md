@@ -1,5 +1,5 @@
 ---
-title: "Capture only what dies with the moment; derive and label offline in autobrowse"
+title: "Capture-then-derive: record only the moment; label offline in autobrowse"
 status: current
 date: 2026-10-13
 area: Data
