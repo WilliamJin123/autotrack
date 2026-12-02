@@ -16,7 +16,7 @@ Wayland has no passive global input by design.
 ## Options
 
 - The ScreenCast portal over PipeWire: frames back, still no input, a consent prompt each session.
-- Degraded on Wayland; `doctor` names the X11 session. (picked)
+- Graceful degradation on Wayland; `doctor` names the X11 session. (picked)
 
 ## Choice
 

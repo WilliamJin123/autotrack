@@ -20,7 +20,7 @@ RL needs the screen at each act; a day of capture must stay small and cheap.
 
 ## Choice
 
-A ring of recent grabs gives the before frame; the after frame comes on settle. Idle reading: one `frame` event per 2 s at most when the hash moves. JPEG 70, the act's display. 10-27: long side at most 1280 px (was 1920): frames were 98% of bytes; 1280 cuts 45% and keeps terminal text readable; 1000 px was refused.
+A ring buffer of recent grabs gives the before frame; the after frame comes on settle. Idle reading: one `frame` event per 2 s at most when the hash moves. JPEG 70, the act's display. 10-27: long side at most 1280 px (was 1920): frames were 98% of bytes; 1280 cuts 45% and keeps terminal text readable; 1000 px was refused.
 
 ## When to switch
 

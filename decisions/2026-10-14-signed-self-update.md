@@ -21,7 +21,7 @@ Devices update themselves and roll back a bad build with no one at the machine.
 
 ## Choice
 
-How: [self-update](../how-it-works/self-update-rollback.md). `release.json` + Ed25519 signature; no downgrade, no bad version, SHA-256 per asset. Unpack into `versions/<v>`, `selftest` within 60 s, apply after 2 min idle (or 24 h), exit 75; the launcher restarts. Windows and Linux repoint `app` (junction, symlink). Mac renames into a fixed `app`, because TCC grants key on node's path and signature. Pending + 4 boots → rollback; 10 min up → good.
+How: [self-update](../how-it-works/self-update-rollback.md). `release.json` + Ed25519 signature; no downgrade, no bad version, SHA-256 per asset. Unpack into `versions/<v>`, `selftest` within 60 s, apply after 2 min idle (or 24 h), exit 75; the launcher restarts. Windows and Linux repoint `app` (junction, symlink). Mac renames into a fixed `app`, because TCC grants key on node's path and signature. Boot-counting watchdog: pending + 4 boots → rollback; 10 min up → good.
 
 ## When to switch
 

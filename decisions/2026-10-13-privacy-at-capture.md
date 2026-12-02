@@ -19,7 +19,7 @@ Not recorded.
 
 ## Choice
 
-The probe answers `secure` for the focused element (AX secure subrole or secure input on Mac; UIA `IsPassword` or `ES_PASSWORD` on Windows). Typing there writes an empty redacted text run; keys wait (not written) while the probe takes over 50 ms. Element names that hold the value are dropped. Secret-shaped text is redacted. Password managers and banking windows record nothing, frames included. Locked screen and the hotkey pause.
+The probe answers `secure` for the focused element (AX secure subrole or secure input on Mac; UIA `IsPassword` or `ES_PASSWORD` on Windows). Typing there writes an empty redacted text run; fail closed: keys are held back (not written) while the probe takes over 50 ms. Element names that hold the value are dropped. Secret-shaped text is redacted. Password managers and banking windows record nothing, frames included. Locked screen and the hotkey pause.
 
 ## When to switch
 

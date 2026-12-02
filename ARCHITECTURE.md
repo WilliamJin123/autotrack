@@ -16,11 +16,11 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 - **AQ-1 Topology** One recorder process per machine, its helpers as children, a browser extension through a native host, S3 as the sink [recorder](decisions/2026-10-13-node-uiohook.md), [helpers](decisions/2026-10-13-native-helper-per-os.md), [extension](decisions/2026-10-13-extension-native-messaging.md).
 - **AQ-2 Ownership and dependencies** Owns the session format; imports nothing from autobrowse [own repo](decisions/2026-10-13-own-repo-session-format.md). Runtime deps: `uiohook-napi` and `koffi`.
 - **AQ-3 Invariants** No secret reaches disk [privacy](decisions/2026-10-13-privacy-at-capture.md). The machine never calls a model [capture](decisions/2026-10-13-capture-now-derive-offline.md). Under 3% of a core and 200 MB [levels](decisions/2026-10-13-level-governor.md).
-- **AQ-4 Durable execution** A segment is closed by `.done`, written last; a crash leaves an open segment that the next start closes [own repo](decisions/2026-10-13-own-repo-session-format.md).
-- **AQ-5 Queues and claims** N/A: closed segments on disk are the upload queue, shipped every 5 minutes [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
+- **AQ-4 Durable execution** A segment commits with a `.done` marker file, written last; a crash leaves an open segment that the next start closes [own repo](decisions/2026-10-13-own-repo-session-format.md).
+- **AQ-5 Queues and claims** N/A: closed segments on disk are a store-and-forward spool, shipped every 5 minutes [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
 - **AQ-6 Ordering and mutual exclusion** N/A: one recorder per machine.
 - **AQ-7 Leases and dead-worker recovery** A helper over 300 MB is restarted; a bad update rolls back on the fourth boot ([how](how-it-works/self-update-rollback.md)) [helpers](decisions/2026-10-13-native-helper-per-os.md), [update](decisions/2026-10-14-signed-self-update.md).
-- **AQ-8 Dead letters** N/A: a failed put stays on disk and is resent; past `maxLocalGb` the oldest frames go first, events never [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
+- **AQ-8 Dead letters** N/A: a failed put stays on disk and is resent; past `maxLocalGb` drop-oldest eviction takes frames, never events [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
 - **AQ-9 Idempotent retries** A failed put resends the whole segment to the same keys [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
 
 ## Data
