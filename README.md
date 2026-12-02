@@ -5,6 +5,8 @@ the on-screen element you acted on, and the screen before and after. It runs in 
 from login. Every 5 minutes it uploads what it recorded to a private S3 bucket. The data is for
 training computer-use agents.
 
+Why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Install
 
 You need an install code. Get one with `autobrowse autotrack enroll <device>`, which prints the
