@@ -5,7 +5,7 @@ the on-screen element you acted on, and the screen before and after. It runs in 
 from login. Every 5 minutes it uploads what it recorded to a private S3 bucket. The data is for
 training computer-use agents.
 
-Why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md).
+Why it is built this way: [ARCHITECTURE.md](ARCHITECTURE.md). A new hard-to-change choice gets a card in the same commit (skill `canon:architecture-record`); `git push` names stale cards.
 
 ## Install
 
