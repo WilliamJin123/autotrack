@@ -28,6 +28,7 @@ Each card in `decisions/` is one hard-to-change choice (an ADR). This page is th
 - **AQ-10 Store of record** S3, `<device>/<session>/<segment>/`: `events.jsonl.gz`, `files.bin` + `files.json`; Glacier IR after 30 days [upload](decisions/2026-10-13-write-only-iam-per-device.md), [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md). Frames ≤ 1280 px [frames](decisions/2026-10-13-frames-around-acts.md).
 - **AQ-11 Tenant isolation** A prefix per device, writable only by that device's IAM user [upload](decisions/2026-10-13-write-only-iam-per-device.md).
 - **AQ-12 Format changes** `session.json` `v`; autobrowse reads old per-file keys and new `files.bin` [own repo](decisions/2026-10-13-own-repo-session-format.md), [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
+- **AQ-20 Partitioning** S3 keys by device, session, then segment; one IAM user per device prefix [upload](decisions/2026-10-13-write-only-iam-per-device.md), [files.bin](decisions/2026-10-25-one-files-bin-per-segment.md).
 
 ## Outside
 
