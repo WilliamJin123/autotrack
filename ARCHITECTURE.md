@@ -57,6 +57,8 @@ The mechanisms the cards name, explained step by step.
 
 <!-- timeline: made by record.mjs --write; do not edit -->
 
+Every choice as problem → card: [TIMELINE.md](TIMELINE.md).
+
 ### Outside
 
 - 2026-10-13 [S3: one object per frame, tree and OCR file](decisions/2026-10-13-per-file-objects.md) → 2026-10-25 [S3: one `files.bin` per segment with a JSON index of byte ranges](decisions/2026-10-25-one-files-bin-per-segment.md) (current)
