@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { checkFrames, openShots, ShotsCapturer } from "./capture.ts";
+import { checkFrames, openShots, runningFrames, ShotsCapturer } from "./capture.ts";
 import { type Config, dataDir, loadConfig, sessionsDir } from "./config.ts";
 import { type Command, lock, type Request, runningPid, send, serve } from "./control.ts";
 import { type Coords, coordsFor } from "./coords.ts";
@@ -498,11 +498,17 @@ async function doctor(data: string): Promise<number> {
       ? `probe helper ${helper.path}`
       : "probe helper missing: no element or app info, text is written redacted",
   );
-  const shots = openShots();
-  const framesFile = join(tmpdir(), `autotrack-doctor-${process.pid}.jpg`);
-  const frames = await checkFrames(shots, framesFile);
-  shots.close();
-  rmSync(framesFile, { force: true });
+  const running = (await send(data, "status")) as Status | null;
+  let frames = running?.paused
+    ? { ok: true, message: "frames: not checked, the recorder is paused" }
+    : runningFrames(running?.grab, Date.now());
+  if (!frames) {
+    const shots = openShots();
+    const framesFile = join(tmpdir(), `autotrack-doctor-${process.pid}.jpg`);
+    frames = await checkFrames(shots, framesFile);
+    shots.close();
+    rmSync(framesFile, { force: true });
+  }
   line(frames.ok, frames.message);
   if (process.platform === "darwin") {
     const probe = openProbe();
@@ -529,7 +535,6 @@ async function doctor(data: string): Promise<number> {
     size < config.maxLocalGb * 1e9,
     `data ${(size / 1e6).toFixed(1)} MB (cap ${config.maxLocalGb} GB), ${segs.closed} closed segment(s) waiting to ship, ${segs.open} open`,
   );
-  const running = (await send(data, "status")) as Status | null;
   console.log(
     running?.pid
       ? `     running: pid ${running.pid}, session ${running.session}${running.paused ? `, paused (${running.paused})` : ""}`

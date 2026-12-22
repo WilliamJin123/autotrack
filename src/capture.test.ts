@@ -1,7 +1,15 @@
 import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { CROP_QUALITY, checkFrames, cropRect, QUALITY, Shots, ShotsCapturer } from "./capture.ts";
+import {
+  CROP_QUALITY,
+  checkFrames,
+  cropRect,
+  QUALITY,
+  runningFrames,
+  Shots,
+  ShotsCapturer,
+} from "./capture.ts";
 import type { HelperChild } from "./helper.ts";
 
 type Req = { id: number; op: string; [k: string]: unknown };
@@ -203,6 +211,25 @@ describe("shots client", () => {
     const r = await checkFrames(bad.shots, "/data/doctor.jpg");
     expect(r.ok).toBe(false);
     expect(r.message).toMatch(/cannot grab the screen/);
+  });
+
+  it("doctor takes the running recorder's last grab, when it is fresh", async () => {
+    const { capturer, child } = setup();
+    await capturer.refresh();
+    expect(capturer.lastGrab).toBeNull();
+    await capturer.grab(1, 1);
+    expect(capturer.lastGrab?.ok).toBe(true);
+    child().grabError = "capture failed";
+    await capturer.grab(1, 1);
+    expect(capturer.lastGrab?.ok).toBe(false);
+
+    expect(runningFrames({ at: 1_000, ok: true }, 4_000)).toEqual({
+      ok: true,
+      message: "frames: the running recorder grabbed the screen 3 s ago",
+    });
+    expect(runningFrames({ at: 1_000, ok: false }, 4_000)?.ok).toBe(false);
+    expect(runningFrames({ at: 1_000, ok: true }, 100_000)).toBeNull(); // stale
+    expect(runningFrames(undefined, 0)).toBeNull(); // an older recorder, or none
   });
 });
 

@@ -40,10 +40,17 @@ export interface CropAnswer {
   h?: number;
 }
 
+export interface LastGrab {
+  at: number;
+  ok: boolean;
+}
+
 export interface Capturer {
   displays(): Display[];
   /** Grab the display under this logical point; null when it can't. */
   grab(x: number, y: number): Promise<Shot | null>;
+  /** The last grab: when (epoch ms) and whether the OS gave a picture. */
+  readonly lastGrab?: LastGrab | null;
   /**
    * Write a grab as a JPEG at `path`: true, false when it failed, "reused" when the helper's slot
    * went to a newer grab first.

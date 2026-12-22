@@ -47,7 +47,14 @@ import type {
   PermAnswer,
   TreeAnswer,
 } from "./probe.ts";
-import { type Capturer, type CropAnswer, differs, type Frame, Screen } from "./screen.ts";
+import {
+  type Capturer,
+  type CropAnswer,
+  differs,
+  type Frame,
+  type LastGrab,
+  Screen,
+} from "./screen.ts";
 import type { Shipper } from "./ship.ts";
 
 export const FOLD_TICK_MS = 100;
@@ -187,6 +194,8 @@ export interface Status {
   cpuPct: number | null;
   /** The same over the last 10 s; null in the first 10 s. */
   burstPct: number | null;
+  /** The last screen grab, for `doctor`; null before the first. */
+  grab: LastGrab | null;
   /** Raw inputs (keys, clicks, moves, scrolls) seen since start. */
   inputs: number;
   /** Each helper's cumulative CPU ms and resident MB at the last level tick (or `statusNow`). */
@@ -424,6 +433,7 @@ export class Recorder {
       cpuPct: this.governor.cpuPct === null ? null : Math.round(this.governor.cpuPct * 100) / 100,
       burstPct:
         this.governor.burstPct === null ? null : Math.round(this.governor.burstPct * 100) / 100,
+      grab: this.d.capturer.lastGrab ?? null,
       inputs: this.inputs,
       helpers: this.helpers,
       memoryRestarts: this.memoryRestarts,

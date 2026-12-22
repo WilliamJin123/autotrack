@@ -10,7 +10,7 @@
 import type { Screen as CoordScreen } from "./coords.ts";
 import type { Display } from "./events.ts";
 import { HelperClient, helperCommand, spawnHelper } from "./helper.ts";
-import type { Capturer, CropAnswer, Shot } from "./screen.ts";
+import type { Capturer, CropAnswer, LastGrab, Shot } from "./screen.ts";
 
 /** JPEG quality of every frame. */
 export const QUALITY = 70;
@@ -106,6 +106,7 @@ export class ShotsCapturer implements Capturer {
   private readonly shots: Shots;
   private readonly log: ((msg: string) => void) | undefined;
   private lastError = "";
+  lastGrab: LastGrab | null = null;
 
   constructor(shots: Shots, log?: (msg: string) => void) {
     this.shots = shots;
@@ -149,6 +150,8 @@ export class ShotsCapturer implements Capturer {
     if (!d) return null;
     const start = this.shots.starts;
     const a = await this.shots.grab(d.id);
+    const ok = !!a && !a.error && typeof a.slot === "number";
+    this.lastGrab = { at: Date.now(), ok };
     if (!a || a.error || typeof a.slot !== "number") {
       this.note(a?.error ?? "no answer");
       return null;
@@ -220,6 +223,25 @@ export interface FramesCheck {
   ok: boolean;
   /** One line for `doctor`. */
   message: string;
+}
+
+/** Idle grabs come every 1 to 10 s; older than this, the running recorder's word is not proof. */
+const GRAB_FRESH_MS = 60_000;
+
+/**
+ * For `doctor` while a recorder runs: its own last grab. macOS serves capture to one process per
+ * program file (seen on 26.5), so a second helper beside the recorder's gets nothing and would warn
+ * about a permission that is fine. Null: no fresh word, so grab one here.
+ */
+export function runningFrames(last: LastGrab | null | undefined, now: number): FramesCheck | null {
+  if (!last || now - last.at > GRAB_FRESH_MS) return null;
+  const ago = `${Math.round((now - last.at) / 1000)} s ago`;
+  return last.ok
+    ? { ok: true, message: `frames: the running recorder grabbed the screen ${ago}` }
+    : {
+        ok: false,
+        message: `the running recorder could not grab the screen ${ago}: no frames are recorded`,
+      };
 }
 
 /** For `doctor`: grab the primary display and save it, so a missing permission or helper shows. */
