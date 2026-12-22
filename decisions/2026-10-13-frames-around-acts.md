@@ -6,7 +6,7 @@ area: Data
 replaces: []
 replaced_by: []
 covers: [src/capture.ts, src/screen.ts]
-verified: 6046828
+verified: edff92a
 sources: [designs/2026-10-13-autotrack.md]
 ---
 ## Problem

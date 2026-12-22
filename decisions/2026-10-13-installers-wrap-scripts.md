@@ -6,7 +6,7 @@ area: Run
 replaces: []
 replaced_by: []
 covers: [install/install.sh, install/install.ps1, installer/windows/autotrack.iss]
-verified: 6046828
+verified: edff92a
 sources: [designs/2026-10-13-autotrack.md]
 ---
 ## Problem

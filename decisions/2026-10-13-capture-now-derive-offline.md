@@ -6,7 +6,7 @@ area: Data
 replaces: []
 replaced_by: []
 covers: [src/recorder.ts]
-verified: 6046828
+verified: edff92a
 sources: [designs/2026-10-13-autotrack.md]
 ---
 ## Problem
