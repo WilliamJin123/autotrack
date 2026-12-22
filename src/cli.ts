@@ -45,7 +45,7 @@ import {
 } from "./ship.ts";
 import { syntheticHook, syntheticRate } from "./synthetic.ts";
 import { busyMeter, macPower, powerOf } from "./system.ts";
-import { removeLaterWin, uninstall } from "./uninstall.ts";
+import { AGENT_LABELS, removeLaterWin, uninstall } from "./uninstall.ts";
 import {
   apply,
   appPath,
@@ -169,7 +169,7 @@ async function openRecorder(
 function relaunch(data: string, log: (msg: string) => void): never {
   if (
     process.env.AUTOTRACK_SUPERVISED === "1" ||
-    process.env.XPC_SERVICE_NAME === "com.wrenautomation.autotrack"
+    AGENT_LABELS.includes(process.env.XPC_SERVICE_NAME ?? "")
   )
     process.exit(RESTART_EXIT);
   const app = appPath(data);

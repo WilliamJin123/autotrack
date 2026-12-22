@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { autostartFile, serviceFile } from "./linux.ts";
-import { agentPlist, type UninstallDeps, uninstall } from "./uninstall.ts";
+import { agentPlist, OLD_AGENT_LABEL, type UninstallDeps, uninstall } from "./uninstall.ts";
 
 let root: string;
 let data: string;
@@ -16,6 +16,7 @@ beforeEach(() => {
   writeFileSync(join(data, "config.json"), "{}");
   mkdirSync(join(home, "Library", "LaunchAgents"), { recursive: true });
   writeFileSync(agentPlist(home), "<plist/>");
+  writeFileSync(agentPlist(home, OLD_AGENT_LABEL), "<plist/>");
   mkdirSync(join(home, ".local", "bin"), { recursive: true });
   writeFileSync(
     join(home, ".local", "bin", "autotrack"),
@@ -63,11 +64,13 @@ describe("uninstall", () => {
     const { d, calls } = deps();
     expect(await uninstall(d)).toBe(0);
     expect(calls).toEqual([
+      "launchctl bootout gui/501/dev.williamjin.autotrack",
       "launchctl bootout gui/501/com.wrenautomation.autotrack",
       "stop",
       "host",
     ]);
     expect(existsSync(agentPlist(home))).toBe(false);
+    expect(existsSync(agentPlist(home, OLD_AGENT_LABEL))).toBe(false);
     expect(existsSync(data)).toBe(false);
     expect(existsSync(join(home, ".local", "bin", "autotrack"))).toBe(false);
     expect(existsSync(join(home, ".local", "bin", "other"))).toBe(true);

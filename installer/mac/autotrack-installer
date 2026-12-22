@@ -86,7 +86,7 @@ elif [ $rc -eq 0 ]; then
 $(grep -A1 '^NOT DONE' "$log" | head -2)
 
 Turn \"node\" on in System Settings > Privacy & Security, then run in Terminal:
-launchctl kickstart -k gui/$(id -u)/com.wrenautomation.autotrack" "Done" >/dev/null
+launchctl kickstart -k gui/$(id -u)/dev.williamjin.autotrack" "Done" >/dev/null
 else
   btn=$(tell "autotrack could not be installed.
 

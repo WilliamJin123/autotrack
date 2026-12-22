@@ -12,7 +12,10 @@ import { join } from "node:path";
 import { autostartFile, configHome, SERVICE, serviceFile } from "./linux.ts";
 import { countSegments, dirBytes, type ShipResult } from "./ship.ts";
 
-export const AGENT_LABEL = "com.wrenautomation.autotrack";
+export const AGENT_LABEL = "dev.williamjin.autotrack";
+/** The label up to 0.4.8. A device that updated itself still runs under it. */
+export const OLD_AGENT_LABEL = "com.wrenautomation.autotrack";
+export const AGENT_LABELS = [AGENT_LABEL, OLD_AGENT_LABEL];
 export const TASK_NAME = "autotrack";
 export const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -39,8 +42,8 @@ export interface UninstallDeps {
   log(msg: string): void;
 }
 
-export const agentPlist = (home: string) =>
-  join(home, "Library", "LaunchAgents", `${AGENT_LABEL}.plist`);
+export const agentPlist = (home: string, label = AGENT_LABEL) =>
+  join(home, "Library", "LaunchAgents", `${label}.plist`);
 
 export async function uninstall(d: UninstallDeps): Promise<number> {
   const home = d.home ?? homedir();
@@ -48,11 +51,11 @@ export async function uninstall(d: UninstallDeps): Promise<number> {
 
   // 1. Autostart off first, so nothing starts the recorder again.
   if (d.platform === "darwin") {
-    await d.run("launchctl", [
-      "bootout",
-      `gui/${d.uid ?? process.getuid?.() ?? 501}/${AGENT_LABEL}`,
-    ]);
-    rmSync(agentPlist(home), { force: true });
+    const uid = d.uid ?? process.getuid?.() ?? 501;
+    for (const label of AGENT_LABELS) {
+      await d.run("launchctl", ["bootout", `gui/${uid}/${label}`]);
+      rmSync(agentPlist(home, label), { force: true });
+    }
     d.log("login item removed");
   } else if (d.platform === "win32") {
     await d.run("schtasks", ["/End", "/TN", TASK_NAME]);

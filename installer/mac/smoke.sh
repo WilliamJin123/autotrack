@@ -40,7 +40,7 @@ cli="$HOME/.local/bin/autotrack"
 [ -f "$app/VERSION" ] || die "no $app/VERSION"
 grep -q "^$version+" "$app/VERSION" || die "installed $(cat "$app/VERSION"), expected $version+<sha>"
 [ -f "$data/extension/manifest.json" ] || die "no unpacked extension"
-[ -f "$HOME/Library/LaunchAgents/com.wrenautomation.autotrack.plist" ] || die "no LaunchAgent plist"
+[ -f "$HOME/Library/LaunchAgents/dev.williamjin.autotrack.plist" ] || die "no LaunchAgent plist"
 "$cli" doctor || true
 echo "installed $(cat "$app/VERSION")"
 
@@ -54,5 +54,5 @@ grep -q "^$version+" "$app/VERSION" || die "upgrade left $(cat "$app/VERSION")"
 step "uninstall"
 "$cli" uninstall --yes
 [ ! -e "$app" ] || die "uninstall left $app"
-[ ! -f "$HOME/Library/LaunchAgents/com.wrenautomation.autotrack.plist" ] || die "plist still there"
+[ ! -f "$HOME/Library/LaunchAgents/dev.williamjin.autotrack.plist" ] || die "plist still there"
 echo "installer smoke ok"

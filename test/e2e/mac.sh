@@ -12,7 +12,8 @@ work="${RUNNER_TEMP:-/tmp}/autotrack-e2e"
 rm -rf "$work"
 mkdir -p "$work"
 uid=$(id -u)
-label=com.wrenautomation.autotrack
+label=dev.williamjin.autotrack
+host=com.wrenautomation.autotrack
 data="$HOME/Library/Application Support/autotrack"
 app="$data/app"
 cli="$HOME/.local/bin/autotrack"
@@ -76,7 +77,7 @@ launchctl setenv AUTOTRACK_LEVEL full
 [ -f "$HOME/Library/LaunchAgents/$label.plist" ] || die "no LaunchAgent plist"
 launchctl print "gui/$uid/$label" >/dev/null 2>&1 || die "LaunchAgent not loaded"
 for b in "Google/Chrome" "Microsoft Edge"; do
-  [ -f "$HOME/Library/Application Support/$b/NativeMessagingHosts/$label.json" ] || die "no $b native host manifest"
+  [ -f "$HOME/Library/Application Support/$b/NativeMessagingHosts/$host.json" ] || die "no $b native host manifest"
 done
 [ -f "$data/extension/manifest.json" ] || die "no unpacked extension in $data/extension"
 grep -q '"key"' "$data/extension/manifest.json" || die "unpacked manifest.json has no key (the extension id would change)"
@@ -216,7 +217,7 @@ cp "$data"/*.log "$work/" 2>/dev/null || true
 [ ! -f "$HOME/Library/LaunchAgents/$label.plist" ] || die "plist still there"
 ! launchctl print "gui/$uid/$label" >/dev/null 2>&1 || die "LaunchAgent still loaded"
 for b in "Google/Chrome" "Microsoft Edge"; do
-  [ ! -f "$HOME/Library/Application Support/$b/NativeMessagingHosts/$label.json" ] || die "$b native host manifest still there"
+  [ ! -f "$HOME/Library/Application Support/$b/NativeMessagingHosts/$host.json" ] || die "$b native host manifest still there"
 done
 [ ! -d "$app" ] || die "app still in $app"
 [ ! -e "$data/extension/manifest.json" ] || die "unpacked extension still in $data/extension"

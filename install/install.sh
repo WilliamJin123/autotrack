@@ -19,7 +19,8 @@
 set -eu
 
 REPO=wrenautomation/autotrack
-LABEL=com.wrenautomation.autotrack
+LABEL=dev.williamjin.autotrack
+OLD_LABEL=com.wrenautomation.autotrack # up to 0.4.8
 SERVICE=autotrack.service
 # The extension ships unpacked until it is on the Chrome Web Store. Set STORE_LIVE=1 once the
 # listing exists: the installer then prints STORE_URL and no longer unpacks or opens anything.
@@ -141,6 +142,8 @@ fi
 if [ -n "$autostart" ]; then
   if [ "$os" = Darwin ]; then
     launchctl bootout "gui/$uid/$LABEL" 2>/dev/null || true
+    launchctl bootout "gui/$uid/$OLD_LABEL" 2>/dev/null || true
+    rm -f "$HOME/Library/LaunchAgents/$OLD_LABEL.plist"
   elif [ -f "$unit" ]; then
     systemctl --user stop "$SERVICE" 2>/dev/null || true
   fi
