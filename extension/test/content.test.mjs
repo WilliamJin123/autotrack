@@ -142,6 +142,18 @@ describe("acts", () => {
     expect(typeof click.ts).toBe("number");
   });
 
+  it("a click made with Enter or Space has no screen point and leaves the mapping as it was", () => {
+    const { doc, w, sent } = page(`<button id="b">Save</button>`);
+    const b = doc.getElementById("b");
+    const at = (type, o) => b.dispatchEvent(new w.MouseEvent(type, { bubbles: true, ...o }));
+    at("pointerdown", { clientX: 110, clientY: 10, screenX: 210, screenY: 210, detail: 1 });
+    at("click", {}); // as Chrome fires it for the keyboard: every coordinate and detail 0
+    const [down, click] = sent;
+    expect(click).not.toHaveProperty("x");
+    expect(click).not.toHaveProperty("y");
+    expect(click.target.rect).toEqual(down.target.rect);
+  });
+
   it("records a change with its value, and a password change without one", () => {
     const { doc, w, sent } = page(`
       <label for="n">Company</label><input id="n">

@@ -11,9 +11,9 @@
  * and the connection closed.
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { createConnection, createServer, type Server, type Socket } from "node:net";
-import { tmpdir } from "node:os";
+import { tmpdir, uptime } from "node:os";
 import { join } from "node:path";
 import { dataDir } from "./config.ts";
 
@@ -63,11 +63,19 @@ function alive(pid: number): boolean {
   }
 }
 
+// Room for a clock set forward since boot.
+const BOOT_SLACK_MS = 10 * 60_000;
+
+/** A pid file from before this boot: whatever has its pid now is not who wrote it. */
+export const fromBeforeBoot = (path: string) =>
+  statSync(path).mtimeMs < Date.now() - uptime() * 1000 - BOOT_SLACK_MS;
+
 /** The pid of a running recorder for this data dir, or null. */
 export function runningPid(data: string): number | null {
   try {
     const pid = Number(readFileSync(pidPath(data), "utf8").trim());
-    return pid > 0 && pid !== process.pid && alive(pid) ? pid : null;
+    const live = pid > 0 && pid !== process.pid && !fromBeforeBoot(pidPath(data)) && alive(pid);
+    return live ? pid : null;
   } catch {
     return null;
   }
@@ -173,5 +181,6 @@ export function send(data: string, cmd: Command, timeoutMs = 3000): Promise<unkn
       }
     });
     sock.on("error", () => done(null));
+    sock.on("close", () => done(null)); // gone without a reply: don't sit out the timeout
   });
 }

@@ -57,6 +57,9 @@
   /** @type {{x:number, y:number}|null} */
   let offset = null;
 
+  /** A click made with Enter or Space: Chrome puts every coordinate at 0. @param {MouseEvent} e */
+  const noPoint = (e) => !e.screenX && !e.screenY && !e.clientX && !e.clientY;
+
   /**
    * Learn this frame's client→screen map from a pointer event. zoom = Δscreen / Δclient between
    * two pointer samples ≥ 40 px and ≤ 1 s apart, snapped to a browser zoom level when close
@@ -64,6 +67,7 @@
    * @param {MouseEvent} e
    */
   function calibrate(e) {
+    if (noPoint(e)) return;
     const s = { sx: e.screenX, sy: e.screenY, cx: e.clientX, cy: e.clientY, t: e.timeStamp };
     if (last && s.t - last.t <= 1000) {
       const dcx = s.cx - last.cx;
@@ -210,8 +214,7 @@
     const el = hints.interactive(hit);
     const ev = base(name, tsOf(e));
     Object.assign(ev, {
-      x: r1(e.screenX),
-      y: r1(e.screenY),
+      ...(noPoint(e) ? {} : { x: r1(e.screenX), y: r1(e.screenY) }),
       button: BUTTONS[e.button] || String(e.button),
       target: target(el),
     });

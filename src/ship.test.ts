@@ -5,9 +5,10 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, uptime } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -311,6 +312,15 @@ describe("DirShipper", () => {
     writeFileSync(lockPath, "999999999"); // dead: taken over
     expect((await shipper(memStore().store, { lockPath }).ship(sessions)).put).toBe(1);
     expect(existsSync(lockPath)).toBe(false);
+  });
+
+  it("a lock left from before the last boot does not hold shipping up", async () => {
+    session("20261013T100000-abcd", [{ events: 1, frames: [], done: true }]);
+    const lockPath = join(root, "ship.lock");
+    writeFileSync(lockPath, String(process.ppid)); // the pid, reused after a reboot
+    const before = new Date(Date.now() - (uptime() + 3600) * 1000);
+    utimesSync(lockPath, before, before);
+    expect((await shipper(memStore().store, { lockPath }).ship(sessions)).put).toBe(1);
   });
 });
 

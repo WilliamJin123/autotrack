@@ -40,6 +40,24 @@ describe("config", () => {
     expect(hostDevice("Williams-MacBook-Pro.local")).toBe("williams-macbook-pro");
   });
 
+  it("says which setting it ignored, so a typo does not silently record what was excluded", () => {
+    const warned = (raw: unknown) => {
+      const warnings: string[] = [];
+      parseConfig(raw, (m) => warnings.push(m));
+      return warnings.join("\n");
+    };
+    expect(warned({ excludeApp: ["Signal"] })).toMatch(/excludeApp\b/);
+    expect(warned({ excludeTitles: "diary" })).toMatch(/excludeTitles/);
+    expect(warned({ excludeTitles: ["(bad"] })).toMatch(/\(bad/);
+    expect(warned({ excludeApps: ["Signal", 7] })).toMatch(/excludeApps/);
+    expect(warned({ maxLocalGb: "20" })).toMatch(/maxLocalGb/);
+    expect(warned({ update: "Off" })).toMatch(/update/);
+    expect(warned({ device: "My Mac" })).toMatch(/device/);
+    const fine = { code, device: "a", excludeApps: ["x"], excludeTitles: ["y"], maxLocalGb: 1 };
+    expect(warned({ ...fine, update: "off", endpoint: "https://s3.test" })).toBe("");
+    expect(warned({ update: "auto" })).toBe("");
+  });
+
   it("data dir per OS, env wins", () => {
     expect(dataDir({ AUTOTRACK_DIR: "/x" }, "darwin")).toBe("/x");
     expect(dataDir({ LOCALAPPDATA: "C:\\Users\\a\\AppData\\Local" }, "win32")).toMatch(

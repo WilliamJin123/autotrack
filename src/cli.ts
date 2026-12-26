@@ -598,6 +598,9 @@ async function selftest(data: string): Promise<number> {
   return 0;
 }
 
+/** Past the longest a staging child can take: 30 min download, 10 min unpack. */
+const UPDATE_REPLY_MS = 45 * 60_000;
+
 /**
  * `update`: check and apply now (through the running recorder when there is one). `--check`
  * only reports. `--stage` is the recorder's child: download, unpack, selftest, one JSON line.
@@ -634,9 +637,17 @@ async function updateCmd(data: string, args: string[]): Promise<number> {
     return 1;
   }
   if (runningPid(data)) {
-    const r = (await send(data, "update")) as { update?: unknown } | null;
-    console.log(JSON.stringify(r?.update ?? r, null, 2));
-    return r ? 0 : 1;
+    // The recorder answers once the download and selftest are done: minutes, not the usual 3 s.
+    const r = (await send(data, "update", UPDATE_REPLY_MS)) as {
+      update?: { error?: unknown };
+      error?: unknown;
+    } | null;
+    if (!r) {
+      console.error(`no answer from the recorder; see ${join(data, "track.log")}`);
+      return 1;
+    }
+    console.log(JSON.stringify(r.update ?? r, null, 2));
+    return r.error || r.update?.error ? 1 : 0;
   }
   const r = await stage({ ...opts, log: (m) => console.error(m) });
   if (r.state !== "staged") {
@@ -704,11 +715,38 @@ async function uninstallCmd(data: string, args: string[]): Promise<number> {
 }
 
 const USAGE =
-  "usage: autotrack start|stop|pause|resume|status|task|ship|doctor|update|selftest|uninstall|-v";
+  "usage: autotrack start|stop|pause|resume|status|task|ship|doctor|update [--check]|selftest|uninstall [--yes]|-v";
+
+/** Every command and the options it takes: anything else must not run it. */
+const OPTIONS: Record<string, string[]> = {
+  "-v": [],
+  "--version": [],
+  start: [],
+  stop: [],
+  pause: [],
+  resume: [],
+  status: [],
+  task: [],
+  doctor: [],
+  ship: [],
+  update: ["--check", "--stage"],
+  selftest: [],
+  uninstall: ["--yes", "-y"],
+};
 
 export async function main(argv: string[]): Promise<number> {
   const cmd = argv[0];
   const data = dataDir();
+  if (cmd === "help" || argv.some((a) => a === "--help" || a === "-h")) {
+    console.log(USAGE);
+    return 0;
+  }
+  const options = cmd ? OPTIONS[cmd] : undefined;
+  const bad = options && argv.slice(1).find((a) => !options.includes(a));
+  if (bad !== undefined) {
+    console.error(`unknown option ${bad} for ${cmd}\n${USAGE}`);
+    return 2;
+  }
   switch (cmd) {
     case "-v":
     case "--version":

@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { createConnection } from "node:net";
-import { tmpdir } from "node:os";
+import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { createConnection, createServer } from "node:net";
+import { tmpdir, uptime } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
@@ -40,6 +40,17 @@ describe("control", () => {
     if (c.ok) c.release();
   });
 
+  it("a pid file from before the last boot is stale, whoever has its pid now", () => {
+    const data = tmp();
+    const path = join(data, "track.pid");
+    writeFileSync(path, "1");
+    const before = new Date(Date.now() - (uptime() + 3600) * 1000);
+    utimesSync(path, before, before);
+    const a = lock(data);
+    expect(a.ok).toBe(true);
+    if (a.ok) a.release();
+  });
+
   it("answers commands over the socket; nothing listening is null", async () => {
     const data = tmp();
     expect(await send(data, "status", 500)).toBeNull();
@@ -51,6 +62,14 @@ describe("control", () => {
     expect(await send(data, "pause")).toEqual({ cmd: "pause" });
     expect(await send(data, "status")).toEqual({ cmd: "status" });
     expect(seen).toEqual(["pause", "status"]);
+    server.close();
+  });
+
+  it("a recorder that closes without answering is null at once", async () => {
+    const data = tmp();
+    const server = createServer((sock) => sock.on("data", () => sock.end()));
+    await new Promise<void>((r) => server.listen(controlPath(data), r));
+    expect(await send(data, "status", 60_000)).toBeNull();
     server.close();
   });
 

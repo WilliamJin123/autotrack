@@ -34,6 +34,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { gzipSync } from "node:zlib";
 import type { Config, TrackCode } from "./config.ts";
+import { fromBeforeBoot } from "./control.ts";
 import { finishSegment, readStats } from "./journal.ts";
 import { holdUploads } from "./metered.ts";
 import { sha256Hex, sign } from "./sigv4.ts";
@@ -292,7 +293,9 @@ function takeLock(path: string): (() => void) | null {
       try {
         pid = Number(readFileSync(path, "utf8").trim());
       } catch {}
-      if (pid > 0 && pid !== process.pid && isAlive(pid)) return null;
+      try {
+        if (pid > 0 && pid !== process.pid && !fromBeforeBoot(path) && isAlive(pid)) return null;
+      } catch {} // gone meanwhile: try again
       try {
         unlinkSync(path);
       } catch {}

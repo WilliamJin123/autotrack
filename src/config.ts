@@ -105,8 +105,7 @@ export function dataDir(
 
 export const sessionsDir = (data: string) => nativeJoin(data, "sessions");
 
-const strings = (v: unknown): string[] =>
-  Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
+const KEYS = ["code", "device", "excludeApps", "excludeTitles", "maxLocalGb", "endpoint", "update"];
 
 const validRegex = (s: string) => {
   try {
@@ -148,16 +147,33 @@ export function parseConfig(raw: unknown, warn: (msg: string) => void = () => {}
     if (typeof c === "string") warn(`config: ${c}`);
     else ship = c;
   }
-  const device =
-    ship?.device ??
-    (typeof o.device === "string" && DEVICE.test(o.device) && o.device.length <= DEVICE_MAX
+  // An ignored setting is said out loud: a dropped exclusion records what was meant to be left out.
+  const ignored = (what: string) => warn(`config: ignored ${what}`);
+  for (const k of Object.keys(o)) if (!KEYS.includes(k)) ignored(`unknown key ${k}`);
+  const strings = (k: string): string[] => {
+    const v = o[k] ?? [];
+    const good = Array.isArray(v) ? v.filter((s): s is string => typeof s === "string") : [];
+    if (!Array.isArray(v) || good.length < v.length) ignored(`${k}: it takes a list of strings`);
+    return good;
+  };
+  const named =
+    typeof o.device === "string" && DEVICE.test(o.device) && o.device.length <= DEVICE_MAX
       ? o.device
-      : hostDevice());
+      : null;
+  if (o.device !== undefined && !named) ignored(`device ${JSON.stringify(o.device)}`);
+  const gb = typeof o.maxLocalGb === "number" && o.maxLocalGb > 0 ? o.maxLocalGb : null;
+  if (o.maxLocalGb !== undefined && gb === null) ignored("maxLocalGb: it takes a number over 0");
+  if (o.update !== undefined && o.update !== "off" && o.update !== "auto")
+    ignored(`update ${JSON.stringify(o.update)}: "auto" or "off"`);
   const cfg: Config = {
-    device,
-    excludeApps: strings(o.excludeApps),
-    excludeTitles: strings(o.excludeTitles).filter(validRegex),
-    maxLocalGb: typeof o.maxLocalGb === "number" && o.maxLocalGb > 0 ? o.maxLocalGb : 5,
+    device: ship?.device ?? named ?? hostDevice(),
+    excludeApps: strings("excludeApps"),
+    excludeTitles: strings("excludeTitles").filter((s) => {
+      if (validRegex(s)) return true;
+      ignored(`excludeTitles ${JSON.stringify(s)}: not a regex`);
+      return false;
+    }),
+    maxLocalGb: gb ?? 5,
     update: o.update === "off" ? "off" : "auto",
   };
   if (ship) cfg.ship = ship;

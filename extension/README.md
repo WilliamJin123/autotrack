@@ -67,7 +67,7 @@ The listing text and permission reasons are in [PRIVACY.md](PRIVACY.md). The sto
 
 ## Screen points
 
-Each pointer event gets `x` and `y` in screen points, and each target gets a `rect` in the same space, so the recorder can match them with OS clicks. Chrome's `screenX` is in device independent pixels: points on a Mac, logical pixels on Windows. The script learns page zoom and the viewport's screen offset from pairs of pointer moves at least 40 px apart, so the browser's toolbar and zoom don't skew points. On Windows with monitors at different scales the conversion may be off on the secondary screen. That case isn't tested.
+Each pointer event gets `x` and `y` in screen points (a click made with Enter or Space has none), and each target gets a `rect` in the same space, so the recorder can match them with OS clicks. Chrome's `screenX` is in device independent pixels: points on a Mac, logical pixels on Windows. The script learns page zoom and the viewport's screen offset from pairs of pointer moves at least 40 px apart, so the browser's toolbar and zoom don't skew points. On Windows with monitors at different scales the conversion may be off on the secondary screen. That case isn't tested.
 
 ## The React channel
 
